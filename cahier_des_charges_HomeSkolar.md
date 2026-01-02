@@ -94,5 +94,48 @@ graph LR
 
 # II. Veille technologique
 
+Lien site : plus populaire
+https://survey.stackoverflow.co/2025/technology#most-popular-technologies-language
+
+| Catégorie | Technologie retenues | Alternatives Écartées | Justification                                                                                                                |
+| :--- |:---------------------|:----------------------|:-----------------------------------------------------------------------------------------------------------------------------|
+| **Frontend** | **React.js**         | Vue.js /              | Les plus populaires sur le marché mais je ne comprend pas bien le concept (je suis au niveau de compréhesion html et css...) |
+| **Backend** | **Node.js**          | Django                | Facilité la collaboration entre le front-end et le back_end car utilisation du même langage Javascript ou typescipt          |
+| **Langage** | **TypeScript**       | JavaScript            | Apparemment meilleure gestion des bugd                                                                                       |
+| **Base de Données** | **PostgreSQL**       | MySQL / MongoDB       |                        |
+| **Déploiement** | **Docker**           | Installation manuelle | Garantit un environnement de développement et de production strictement identique (conteneurisation).                        |
+
+L'orientation vers une stack Full-Stack TypeScript (Javascript) a été privilégiée pour maximiser la collaboration dans l'équipe et faciliter la prise en compte des données de réservation (React.js: exemple changer les couleurs après la reservation d'un créneau):
+- Unification du langage (Full stack)
+- Robustesse des données (PostgreSQL? pourquoi plus que MySQL)
+- Mise à jour des données / validation en temps réel : ça on peut le faire avec les différents langages?
+- Robustesse du déploiement pour que ça fonctionne sur différentes machines (grâce à Docker).
+
+A réfléchir : 
+- Sécurité des comptes (exemple mots de passe)
+- les e-mails de confirmations (directement dans code backend??? ou gestion du serveur???)
+- Application sur téléphone portable ou site fonctionnel sur téléphone portable???
+
+Pour l'instant qu'une source à compléter avec d'autres???
+
+# III Spécifications techniques
+Cette partie présente l'implémentation logicielle et explique comment notre architecture répond aux exigences de HomeSkolar.
+Frontend : 
+- gestion des calendriers
+
+Backend : 
+- Algorithme pour valider les créneaux: lorsqu'un élève valide un créneau, une fonction Backend va interroger la base de données pour identifier le premier bénévole libre sur ce créneau exact.
+- Traitement des requêtes : avec Node.js  gestion des demandes de manière à ne pas être bloquée si demande simultanée de plusieurs élèves. Si 10 élèves cherchent un tuteur en même temps, le serveur traite toutes les demandes en parallèle sans ralentir mais doit aussi se mettre à jour assez rapidement pour ne pas créer un bug, par exemple que se passe t'il si 2 élèves valident le créneaux quasi-simultanément?
+
+Bases de données :
+- ici peut-être pour éviter que deux élèves valident le même créneau avec le même tuteur. Gestion : base de données traitée, le vréneau du tuteur à enlever.
+- Relation entre plusieurs tables (élèves, tuteurs, créneaux)
+- RGPD
+
+Sécurité :
+- protection des mots de passes
+- Authentification : s'assurer que c'est la bonne personne qui se connecte
+
+Déploiement : Docker.
 </div>
 
