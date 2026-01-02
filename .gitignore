@@ -1,0 +1,11 @@
+.Rhistory
+cahier_des_charges_JChristy.odt
+Template_Cahier+des+charges_CodeIguanas+[2.0].od
+Besoins+du+client_Notes+-+Re\314\201union+HomeSkolar+[2.0].pdf
+.venv/
+.idea/
+Template_Cahier+des+charges_CodeIguanas+[2.0].odt_FILES/
+
+# Ignorer tout ce qui commence par "Template" ou Besoins (fichiers et dossiers)
+Template*
+Besoins*
