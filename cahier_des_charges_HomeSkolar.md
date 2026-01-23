@@ -35,7 +35,7 @@
 # Sommaire
 <!-- TOC -->
 * [I.  Spécifications fonctionnelles](#i-spécifications-fonctionnelles)
-  * [I.1 Authentification](#i1-authentification-)
+  * [I.1 Authentification et rôles](#i1-authentification-et-rôles)
   * [I.2 Communication entre l'élève et le tuteur](#i2-communication-entre-lélève-et-le-tuteur)
   * [I.3 planifications des rencontres](#i3-planifications-des-rencontres)
   * [I.4 Gestion des objectifs (tâches et notes)](#i4-gestion-des-objectifs-tâches-et-notes)
@@ -43,9 +43,13 @@
   * [II.1 Choix technologique et architecture](#ii1-choix-technologique-et-architecture)
   * [II.2 Fonctionnement technique et structure des données](#ii2-fonctionnement-technique-et-structure-des-données)
     * [II.2.1 modèle conceptuel de données](#ii21-modèle-conceptuel-de-données)
-    * [II.2.2 flux de données](#ii22-flux-de-données)
+    * [II.2.2 flux de données (trajet de l'information)](#ii22-flux-de-données-trajet-de-linformation)
     * [II.2.3 Les points forts et faibles de cette orientation technique](#ii23-les-points-forts-et-faibles-de-cette-orientation-technique)
 * [III Diagramme de classes](#iii-diagramme-de-classes)
+* [IV Organisation du projet (user stories et kanban)](#iv-organisation-du-projet-user-stories-et-kanban)
+  * [IV.1 Besoins utilisateurs (User Stories)](#iv1-besoins-utilisateurs-user-stories)
+  * [IV.2 Tableau de bord (Kanban)](#iv2-tableau-de-bord-kanban)
+  * [IV.3 Planning de Réalisation (en jours de projet)](#iv3-planning-de-réalisation-en-jours-de-projet)
 * [V Évolutions futures et perspectives de déploiement](#v-évolutions-futures-et-perspectives-de-déploiement)
   * [V.1 Evolutions fonctionnelles](#v1-evolutions-fonctionnelles)
   * [V.2 Évolutions techniques](#v2-évolutions-techniques)
@@ -61,7 +65,7 @@
 Dans le cadre du projet HomeSkolar, la demande est de développer une plateforme de mise en relation et de suivi pédagogique. 
 Cette plateforme doit permettre aux élèves et aux tuteurs bénévoles de gérer leur parcours de soutien de manière autonome.
 
-## I.1 Authentification 
+## I.1 Authentification et rôles
 *<u>Objectif</u> : personnaliser l'expérience utilisateur et sécuriser les comptes de connexion*
 <br><br>
 
@@ -97,7 +101,7 @@ Cette plateforme doit permettre aux élèves et aux tuteurs bénévoles de gére
   - Création de tâches : le tuteur assigne des objectifs précis (avec titre, description, échéance).
   - Correction : le tuteur peut consulter le travail effectué par l'élève et apporter ses remarques/modifications.
 - **Suivi de l'avancement** :
-  - Mise à jour du statut de l'avancement : possibilité pour l'élève de modifier le statut d'avancement de chaque tâche (exemple : "à faire", "en cours", "terminé").
+  - Mise à jour du statut de l'avancement : possibilité pour le tuteur de définir le niveau d'avancement de l'élève sur chaque tâche (exemple : "à faire", "en cours", "terminé").
   - Visibilité : un tableau de bord permettant à l'élève et au tuteur de voir les tâches prioritaires selon leur date de création et leur échéance.
 
 
@@ -105,17 +109,17 @@ Cette plateforme doit permettre aux élèves et aux tuteurs bénévoles de gére
 ```mermaid
 graph TD
     subgraph "Authentification"
-    A[Inscription / Connexion] --> Admin[Admin : Validation et Assignation]
+    A[Inscription / Connexion] --> Admin[Admin : Validation et assignation]
     end
 
     subgraph "Échanges et planification"
-    Admin --> B[Calendrier : Planification et Choix]
-    Admin --> C[Messagerie : Envoi et Epinglage]
+    Admin --> B[Calendrier : planification et choix]
+    Admin --> C[Messagerie : envoi et épinglage]
     end
 
     subgraph "Suivi pédagogique"
-    B --> D[Tâches : Création et Correction]
-    D --> E[Mise à jour du Statut d'avancement]
+    B --> D[Tâches : création et correction]
+    D --> E[Mise à jour du statut d'avancement]
     C -.-> D
     end
 ```
@@ -132,26 +136,27 @@ L'application repose sur une architecture moderne séparant l'interface utilisat
 | Django channels (temps réel) | Gère l'envoi instantané des messages / des notifications.                                       | - Permet l'aspect interactif : l'élève et tuteur reçoivent leurs alertes sans avoir à rafraîchir la page web.                                                                                               |
 
 ## II.2 Fonctionnement technique et structure des données
-L'application repose sur un modèle conceptuel de données organisé autour de 4 points principaux dont l'objectif est de garantir que chaque information est à sa place et accessible rapidement.
+Pour garantir la rapidité et la sécurité du site, nous organisons les informations de manière sectorisée. Au lieu de stocker toutes les données au même endroit, le système les trie par catégories logiques (Utilisateurs, Séances, Tâches, etc.). Cette structure permet à l'application de retrouver immédiatement l'information demandée sans avoir à fouiller dans tout le système, tout en s'assurant que chaque utilisateur n'accède qu'aux données qui le concernent.
 
 ### II.2.1 modèle conceptuel de données
-La base de données PostgreSQL est organisée de manière relationnelle autour de cinq entités principales, garantissant l'intégrité et la sécurité des données :
-- **Utilisateurs** : Cette table centrale gère l'authentification (email, mot de passe). Grâce à un système d'héritage, elle se décline en trois rôles spécifiques :
-  - Administrateur (pour la validation des comptes et l'assignation des binômes)
-  - Tuteur
-  - Elève
-- **Binômes de tutorat** : il s'agit de la relation entre tuteurs et élèves. Elle permet de cloisonner les données : un élève ne peut interagir qu'avec le tuteur qui lui est assigné par l'administrateur.
+La base de données PostgreSQL traduit cette organisation en cinq tables principales, assurant ainsi la solidité et la cohérence de la plateforme :
+- **Utilisateurs** : cette table centrale gère l'accès sécurisé (e-mail, mot de passe). Elle utilise un système de rôles pour différencier les droits de chacun :
+  - Administrateur : valide les comptes et crée les liens entre les tuteurs et les élèves.
+  - Tuteur : accède aux outils de planification et de suivi.
+  - Elève : accède à son espace de travail personnel.
+- **Binômes de tutorat** : c'est le lien exclusif créé par l'administrateur. Cette table sert de "barrière de sécurité" : elle garantit qu'un élève et un tuteur ne voient que les informations qui concernent leur binôme.
 - **Séances (Calendrier)** : chaque entrée stocke les rendez-vous planifiés. Elle contient les champs datetime (début et fin) ainsi que l'URL du lien de visioconférence. Elle lie techniquement un tuteur (organisateur) et un élève (participant).
 - **Tâches / devoirs** : cette entité répertorie les devoirs assignés. Elle contient le titre, la description, la date limite et le statut d'avancement.
-- **Messages (Communication)** : Stocke l'historique des échanges (textuels). Chaque message possède un expéditeur, un destinataire, une date-heure d'envoi du message, ainsi que deux indicateurs booléens  : est_lu (pour le suivi de lecture) et est_épinglé (pour la mise en favori demandée par le client).
+- **Messages (Communication)** : elle archive l'historique des discussions. Pour chaque message, le système enregistre l'heure d'envoi et deux indicateurs visuels : si le message a été lu et s'il a été épinglé (mis en favori) par l'utilisateur.
 
 
-### II.2.2 flux de données
-Dès lors qu'action est effectuée : 
-1) le front-end react envoie l'information au back-end django. Django :
-   2) vérifie la validité de la demande, 
-   3) met à jour la base postgresql,
-   4) utilise django channels pour prévenir instantanément l'élève et le tuteur.
+### II.2.2 flux de données (trajet de l'information)
+Pour qu'une action (comme l'envoi d'un message ou la validation d'un devoir) soit prise en compte, l'information suit un parcours sécurisé en quatre étapes :
+1) L'Action (front-end) : l'utilisateur clique sur un bouton dans l'interface React. L'application prépare la demande et l'envoie au serveur.
+2) La Vérification (back-end) : le serveur Django reçoit la demande. Il vérifie immédiatement deux choses : l'utilisateur est-il bien connecté ? A-t-il le droit de faire cette action (par exemple, un élève ne peut pas supprimer le tuteur) ?
+3) L'Enregistrement (base de données) : une fois validée, l'information est stockée de manière permanente dans PostgreSQL. Elle est alors "à sa place" dans la structure décrite précédemment.
+4) La Mise à jour (temps réel) : grâce à Django Channels, le système prévient instantanément l'autre personne du binôme. La page se met à jour automatiquement sans avoir besoin d'être rafraîchie.
+
 
 ### II.2.3 Les points forts et faibles de cette orientation technique
 <u>**Les points forts :**</u>
@@ -160,15 +165,22 @@ Dès lors qu'action est effectuée :
 - sécurité robuste des données personnelles (sécurité native avec Django)<br>
 
 <u>**Le(s) point(s) faible(s)**</u>
-- Nécessite un serveur avec un peu plus de mémoire vive (car fait tourner deux frameworks react et django) que des solutions plus minimalistes.
+- Ressources serveur : cette technologie demande un serveur avec une mémoire vive (RAM) suffisante pour gérer les connexions en direct de tous les binômes simultanément.
+- Maintenance spécialisée : l'utilisation de deux langages différents (JavaScript pour l'interface et Python pour le serveur) nécessite des compétences variées pour les futures mises à jour.
 
 # III Diagramme de classes
 
 ```mermaid
 classDiagram
-    %% définition de la classe parente : une classe mère contenant les données communes à tout le monde
-    %% les types : int, string (limitée à 255 caractères), text (pas de limite de caractères), bool, enum (liste de choix fermée), date et datetime
+    %% --- LÉGENDE EN HAUT ---
+    note "LEGENDE DU DIAGRAMME :
+    1. <<Table>> : désigne une table réelle créée dans la base de données (PostgreSQL).
+    2. <<Enumeration>> : désigne une simple liste de choix imposée (ce n'est pas une table)."
+
+    %% --- BLOC UTILISATEURS (Héritage) ---
+    
     class Utilisateur {
+        <<Table_Mère>>
         int id
         string nom
         string prenom
@@ -180,39 +192,50 @@ classDiagram
         modifier_profil()
     }
     
-    %% définition des rôles spécifiques
     class Administrateur {
+        <<Table_Fille>>
         bool est_admin
         gerer_comptes()
         associer_tuteur_eleve(tuteur, eleve)
     }
     
     class Tuteur {
+        <<Table_Fille>>
         string matiere_principale
         string presentation
         creer_tache()
-        corriger_tache()
-        envoyer_notification()
+        valider_tache(tache)
         planifier_seance()
     }
+    
     class Eleve {
+        <<Table_Fille>>
         string niveau_scolaire
         consulter_taches()
-        marquer_tache_terminee()
         choisir_seance()
     }
-    %% définition des objets métiers : statut
+
+    %% --- BLOC METIER ---
+    
+    class Statut_avancement {
+        <<Enumeration>>
+        A_FAIRE
+        EN_COURS
+        TERMINE
+    }
+
     class Tache {
+        <<Table>>
         int id
         string titre
         text description
         date date_limite
-        enum statut_avancement 
+        StatutAvancement statut
         date date_creation
-        changer_statut_avancement()
     }
     
     class Seance {
+        <<Table>>
         int id
         datetime debut
         datetime fin
@@ -220,6 +243,7 @@ classDiagram
     }
     
     class Message {
+        <<Table>>
         int id
         text contenu
         datetime date_envoi
@@ -228,24 +252,121 @@ classDiagram
         envoyer()
         marquer_lu()
     } 
-    %% relations d'héritage
+
+    %% --- RELATIONS ---
+
+    %% Héritage 
     Utilisateur <|-- Administrateur 
     Utilisateur <|-- Tuteur 
     Utilisateur <|-- Eleve 
     
-    %% relations d'association
+    %% Associations
     Tuteur "1" -- "0..*" Eleve : encadre
     
-    Tuteur "1" --> "0..*" Tache : cree
-    Eleve "1" --> "0..*" Tache : doit faire
+    %% Gestion des tâches
+    Tuteur "1" --> "0..*" Tache : crée_et_valide
+    Eleve "1" --> "0..*" Tache : consulte_et_réalise
+    Tache ..> Statut_avancement : utilise >
     
-    Tuteur "1" --> "0..*" Seance : anime
-    Eleve "1..*" --> "0..*" Seance : assiste
+    %% Gestion des séances
+    Tuteur "1" --> "0..*" Seance : propose
+    Eleve "0..*" --> "0..*" Seance : participe
     
+    %% Communication
     Utilisateur "1" --> "0..*" Message : envoie
-    Message "0..*" --> "1" Utilisateur : est destiné à
-    
+    Message "0..*" --> "1" Utilisateur : est_destiné_à
 ```
+
+
+# IV Organisation du projet (user stories et kanban)
+
+## IV.1 Besoins utilisateurs (User Stories)
+**Thème 1 Accès et sécurité**
+- **US 1.1 : connexion**  
+  - **User story** : en tant qu'utilisateur, je souhaite m'authentifier avec mon mail et mon mot de passe afin d'accéder à mon espace (à mes données).
+  - **Critères d'acceptation** : les erreurs d'identifications sont signalées et le mot de passe est crypté en base de données.
+  - **Estimation** : 1,5 jour
+  - **Priorité** : haute <br><br>
+- **US 1.2 : administration du binôme**
+  - **User story** : en tant qu'administrateur, je souhaite assigner un tuteur à un élève afin de créer leur espace de travail.
+  - **Estimation** : 0,5 jour
+  - **Priorité** : haute <br><br>
+
+**Thème 2 Calendrier et séances**
+- **US 2.1 : proposition de créneau par le tuteur**
+  - **User story** : en tant que tuteur, je souhaite créer une séance (date, heure, lien de visioconférence) afin de proposer un cours à mon élève.
+  - **Critères d'acceptation** : Le lien de visioconférence doit être cliquable (accessible) et la durée doit être cohérente.
+  - **Estimation** : 2 jours
+  - **Priorité** : haute <br><br>
+  
+- **US 2.2 : confirmation du créneau par l'élève**
+  - **User story** : en tant qu'élève, je souhaite choisir une séance proposée afin de confirmer ma participation au cours (à la visioconférence).
+  - **Estimation** : 0,5 jour
+  - **Priorité** : haute<br><br>
+
+**Thème 3 communication**
+- **US 3.1 messagerie instantanée**
+  - **User story** : en tant qu'utilisateur, je souhaite envoyer un message à mon binôme afin d'échanger sur les cours.
+  - **Critères d'acceptation** : mise à jour en direct (asynchrone) et notification visuelle de nouveau(x) message(s)
+  - **Estimation** : 3 jours (avec Django channels)
+  - **Priorité** : haute<br><br>
+- **US 3.2 épinglage d'un message**
+  - **User story** : en tant qu'utilisateur, je souhaite marquer un message comme important afin de le retrouver facilement (en un clic).
+  - **Estimation** : 0,5 jour
+  - **Priorité** : moyenne<br><br>
+
+**Theme 4 suvi des tâches**
+- **US 4.1 assignation des devoirs**
+  - **User story** : en tant que tuteur, je souhaite créer une tâche avec une date limite afin de guider le travail personnel de l'élève.
+  - **Estimation** : 0,5 jour
+  - **Priorité** : Moyenne<br><br>
+- **US 4.2 validation par le tuteur**
+  - **User story** : en tant que tuteur, je souhaite indiquer l'avancement du travail de l'élève.
+  - **Estimation** : 0,5 jour
+  - **Priorité** : moyenne<br><br>
+
+***Note sur les estimations** : les durées indiquées pour chaque user Story correspondent au cycle complet de réalisation (phase de développement et tests).*
+
+## IV.2 Tableau de bord (Kanban)
+
+| A faire              | En cours | A tester | Terminé |
+|----------------------|----------|----------|---------|
+| US 1.1 connexion     |           |          |         |
+| US 1.2 admin binôme  |           |          |         |
+| US 2.1 : Proposition séance|          |          |         |
+| US 2.2 : Confirmation séance |          |          |         |
+| US 3.1 : Messagerie |          |          |         |
+| US 3.2 : Épinglage |          |          |         |
+| US 4.1 : Création tâche |          |          |         |
+| US 4.2 : Validation tâche |          |          |         |
+
+## IV.3 Planning de Réalisation (en jours de projet)
+```mermaid
+gantt
+    title Planning
+    dateFormat  YYYY-MM-DD
+    axisFormat J%j
+
+    %% --- PHASE 1 : Mise en place des structures de base (installation de l'environnement,création du système de connexion et des droits(sécurité), création des bases de données) ---
+    section Fondations
+    Mise en place & Sécurité (US 1.1, 1.2) :a1, 2026-01-01, 2d
+    
+    %% --- PHASE 2 : Développement des outils de tutorat (valeurs ajoutées) ---
+    section Cœur de Métier
+    Calendrier & Séances (US 2.1, 2.2)     :a2, after a1, 3d
+    Suivi des Tâches (US 4.1, 4.2)         :a3, after a2, 2d
+    
+    %% --- PHASE 3 : Outils de communication temps réel ---
+    section Communication
+    Messagerie Instantanée (US 3.1, 3.2)  :a4, after a3, 4d
+    
+    %% --- PHASE 4 : Vérification finale avant livraison ---
+    section Finalisation
+    Tests de bout en bout & Debugging     :a5, after a4, 3d
+    
+
+```
+
 # V Évolutions futures et perspectives de déploiement
 L'architecture actuelle a été conçue pour répondre strictement à la demande client. Cependant, les choix technologiques (React/Django) permettent d'envisager des évolutions pour enrichir l'expérience utilisateur.
 
